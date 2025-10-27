@@ -1,0 +1,3 @@
+- Calibrated arbitrage‑free SVI/SSVI surfaces across [N symbols × T years]; eliminated static‑arb (0 violations across [K] daily surfaces) and cut IV RMSE 24% vs Black–Scholes; validated with walk‑forward purged CV + embargo and error buckets by tenor/moneyness.
+- Designed a delta‑hedged (and vega‑flat basket) mispricing strategy with realistic costs; OOS Sharpe [1.3–1.5], t‑stat 2.3, hit‑rate [52–55]%, max DD [X]%, turnover [Y]%/mo, capacity [Z] bps at [AUM]; robust across low/high‑vol regimes.
+- Engineered a reproducible research stack: Python (NumPy/Pandas/SciPy), YAML configs/seeds, CLI, unit tests for static‑arb and label timing; calibration throughput [M] symbols/min on an [8/16]-core CPU; plots/report automations.

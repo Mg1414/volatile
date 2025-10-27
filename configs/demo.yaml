@@ -1,0 +1,16 @@
+data:
+  chain: data/demo_chain.parquet
+  underlying: data/demo_underlying.parquet
+preprocess:
+  min_volume: 10
+  winsor_quantile: 0.01
+svi:
+  penalty_vertical: 1000.0
+  penalty_calendar: 500.0
+hedging:
+  iv_threshold: 0.015
+  hedge_frequency: 1
+  borrow_rate: 0.01
+  fee_bps: 0.25
+output_dir: runs/demo
+seed: 42
