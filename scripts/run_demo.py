@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+"""Interactive demo runner for the volatility surface toolkit.
+
+Generates synthetic chain data if needed, runs preprocessing, calibrates
+SVI and SSVI, performs sanity checks, computes hedged PnL and capacity,
+and writes summaries to the configured output directory.
+"""
 from __future__ import annotations
 
 import argparse

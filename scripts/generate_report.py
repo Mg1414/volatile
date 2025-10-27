@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+"""End-to-end pipeline: load/simulate chain, calibrate, and write report.
+
+This script is intended for batch runs and CI-style checks and mirrors
+run_demo.py, but focuses on file outputs instead of printing or plotting.
+"""
 from __future__ import annotations
 
 import argparse
@@ -23,4 +28,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

@@ -1,3 +1,8 @@
+"""SSVI calibration for single-expiry and full surfaces.
+
+Implements the Gatheral–Jacquier SSVI parameterization with a compact
+least-squares calibration routine and basic bounds enforcement.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -10,9 +15,15 @@ from scipy.optimize import least_squares
 
 @dataclass
 class SSVIParams:
-    theta: float  # total variance level (>0)
-    rho: float    # skew parameter (|rho|<1)
-    phi: float    # curvature (>0)
+    """SSVI parameters for a single expiry.
+
+    theta: total variance level (>0)
+    rho: skew parameter (|rho|<1)
+    phi: curvature (>0)
+    """
+    theta: float
+    rho: float
+    phi: float
 
 
 def ssvi_total_variance(k: np.ndarray, p: SSVIParams) -> np.ndarray:
@@ -26,6 +37,7 @@ def ssvi_total_variance(k: np.ndarray, p: SSVIParams) -> np.ndarray:
 
 
 def _residual(theta_vec: np.ndarray, k: np.ndarray, w_obs: np.ndarray) -> np.ndarray:
+    """Residuals for SSVI least-squares with coarse validity checks."""
     theta, rho, phi = theta_vec
     # basic bounds enforcement to discourage invalid regions
     if theta <= 1e-8 or abs(rho) >= 1.0 or phi <= 1e-8:
@@ -35,6 +47,7 @@ def _residual(theta_vec: np.ndarray, k: np.ndarray, w_obs: np.ndarray) -> np.nda
 
 
 def calibrate_ssvi_expiry(df: pd.DataFrame) -> SSVIParams:
+    """Calibrate SSVI parameters for one expiry by least squares."""
     k = df["log_moneyness"].to_numpy()
     t = float(df["tau"].iloc[0])
     w_obs = (df["iv"].to_numpy() ** 2) * t
@@ -45,8 +58,8 @@ def calibrate_ssvi_expiry(df: pd.DataFrame) -> SSVIParams:
 
 
 def calibrate_ssvi_surface(df: pd.DataFrame) -> Dict[pd.Timestamp, SSVIParams]:
+    """Calibrate SSVI per expiry over the dataset."""
     params: Dict[pd.Timestamp, SSVIParams] = {}
     for expiry, grp in df.groupby("expiry"):
         params[pd.Timestamp(expiry)] = calibrate_ssvi_expiry(grp)
     return params
-

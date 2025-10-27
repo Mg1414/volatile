@@ -1,3 +1,4 @@
+"""PnL and capacity utilities for hedging and execution demos."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -8,6 +9,7 @@ import pandas as pd
 
 @dataclass
 class HedgingConfig:
+    """Parameters controlling hedging frequency and cost model."""
     iv_threshold: float = 0.02
     hedge_frequency: int = 1  # days
     borrow_rate: float = 0.02
@@ -15,6 +17,7 @@ class HedgingConfig:
 
 
 def delta(flag: str, s: float, k: float, t: float, r: float, q: float, sigma: float) -> float:
+    """Black–Scholes delta for call/put with continuous carry."""
     from scipy.stats import norm
 
     sqrt_t = np.sqrt(t)
@@ -25,6 +28,11 @@ def delta(flag: str, s: float, k: float, t: float, r: float, q: float, sigma: fl
 
 
 def hedged_pnl(trades: pd.DataFrame, cfg: HedgingConfig) -> pd.Series:
+    """Toy delta-hedged mispricing PnL proxy.
+
+    Goes long the mispriced side when |iv_mkt - iv_fit| exceeds threshold,
+    delta-hedges with underlying, and accumulates cash minus costs.
+    """
     pnl = []
     cash = 0.0
     position = 0.0
@@ -41,7 +49,7 @@ def hedged_pnl(trades: pd.DataFrame, cfg: HedgingConfig) -> pd.Series:
         qty = np.sign(iv_mkt - iv_fit)
         sigma = iv_fit
         d = delta(flag, s, k, t, row.get("rate", 0.0), row.get("div", 0.0), sigma)
-        option_pnl = qty * (iv_mkt - iv_fit) * 100  # proxy
+        option_pnl = qty * (iv_mkt - iv_fit) * 100  # proxy for theta/vega gains
         hedge_cost = -qty * d * s
         cost = cfg.fee_bps * 1e-4 * abs(hedge_cost)
         cash += option_pnl + hedge_cost - cost
@@ -52,7 +60,7 @@ def hedged_pnl(trades: pd.DataFrame, cfg: HedgingConfig) -> pd.Series:
 
 def capacity_curve(spread: pd.Series, signal: pd.Series, fees_bps: float = 0.5,
                    parts: list[float] | None = None) -> pd.DataFrame:
-    """Estimate net pnl vs participation rates (very simple model).
+    """Estimate net pnl vs participation rates (simple affine model).
 
     net ≈ signal_edge - (fees + slippage), with slippage ~ spread * participation.
     Returns a DataFrame with columns: participation, net_bps.

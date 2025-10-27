@@ -1,3 +1,8 @@
+"""Preprocessing utilities for option chain data.
+
+Computes mid prices, winsorizes outliers, and infers implied vol using
+Black–Scholes with a robust root finder.
+"""
 from __future__ import annotations
 
 import numpy as np
@@ -9,21 +14,25 @@ from scipy.optimize import brentq
 
 @dataclass
 class PreprocessConfig:
+    """Controls filtering intensity and outlier treatment."""
     min_volume: int = 10
     winsor_quantile: float = 0.005
 
 
 def mid_price(df: pd.DataFrame, bid_col: str = "bid", ask_col: str = "ask") -> pd.Series:
+    """Compute mid price from bid/ask columns."""
     mid = (df[bid_col] + df[ask_col]) / 2.0
     return mid
 
 
 def winsorize(series: pd.Series, q: float) -> pd.Series:
+    """Clip tails at symmetric quantiles to reduce outliers."""
     lower, upper = series.quantile([q, 1 - q])
     return series.clip(lower, upper)
 
 
 def bs_price(flag: str, s: float, k: float, t: float, r: float, q: float, sigma: float) -> float:
+    """Black–Scholes price with continuous carry for C/P flags."""
     from scipy.stats import norm
 
     if sigma <= 0 or t <= 0:
@@ -38,6 +47,7 @@ def bs_price(flag: str, s: float, k: float, t: float, r: float, q: float, sigma:
 
 
 def implied_vol(row: pd.Series, price_col: str = "mid", flag_col: str = "option_type", s_col: str = "fwd", strike_col: str = "strike", t_col: str = "tau", r_col: str = "rate", q_col: str = "div") -> float:
+    """Invert Black–Scholes to recover IV for a single row."""
     price = float(row[price_col])
     if price <= 0:
         return np.nan
@@ -60,6 +70,7 @@ def implied_vol(row: pd.Series, price_col: str = "mid", flag_col: str = "option_
 
 
 def prepare_chain(df: pd.DataFrame, cfg: PreprocessConfig) -> pd.DataFrame:
+    """Filter, winsorize, compute features and implied vol; drop invalid rows."""
     df = df.copy()
     df = df[df["volume"] >= cfg.min_volume]
     df["mid"] = mid_price(df)
@@ -68,4 +79,3 @@ def prepare_chain(df: pd.DataFrame, cfg: PreprocessConfig) -> pd.DataFrame:
     df["iv"] = df.apply(implied_vol, axis=1)
     df = df.dropna(subset=["iv", "mid", "log_moneyness", "tau"])
     return df
-

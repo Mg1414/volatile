@@ -1,3 +1,4 @@
+"""Load option chains and underlying data from parquet files."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ import pandas as pd
 
 @dataclass
 class ChainSchema:
+    """Column names expected in a standardized option chain dataset."""
     date: str = "date"
     expiry: str = "expiry"
     strike: str = "strike"
@@ -20,6 +22,7 @@ class ChainSchema:
 
 
 def load_chain(path: Path, schema: Optional[ChainSchema] = None) -> pd.DataFrame:
+    """Load chain parquet and validate required columns, returning a DataFrame."""
     schema = schema or ChainSchema()
     df = pd.read_parquet(path)
     cols = [getattr(schema, f) for f in ChainSchema().__dict__.keys() if not f.startswith("__")]
@@ -30,5 +33,5 @@ def load_chain(path: Path, schema: Optional[ChainSchema] = None) -> pd.DataFrame
 
 
 def load_underlying(path: Path) -> pd.DataFrame:
+    """Load underlying time series from parquet."""
     return pd.read_parquet(path)
-
